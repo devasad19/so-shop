@@ -114,15 +114,16 @@
 
             <table class="w-full text-sm">
 
-                <thead class="bg-gray-50 text-gray-500">
-                    <tr>
-                        <th class="px-4 py-3 text-left">তারিখ</th>
-                        <th class="px-4 py-3 text-left">প্যাক</th>
-                        <th class="px-4 py-3 text-left">মোট Unit</th>
-                        <th class="px-4 py-3 text-left">প্রতি প্যাক</th>
-                        <th class="px-4 py-3 text-left">মোট</th>
-                    </tr>
-                </thead>
+<thead class="bg-gray-50 text-gray-500">
+    <tr>
+        <th class="px-4 py-3 text-left">তারিখ</th>
+        <th class="px-4 py-3 text-left">প্যাক</th>
+        <th class="px-4 py-3 text-left">সাপ্লায়ার</th>
+        <th class="px-4 py-3 text-left">মোট Unit</th>
+        <th class="px-4 py-3 text-left">প্রতি প্যাক</th>
+        <th class="px-4 py-3 text-left">মোট</th>
+    </tr>
+</thead>
 
                 <tbody class="divide-y">
 
@@ -139,7 +140,9 @@
                                 × {{ $purchase->pack_size }}
                                 {{ $shopProduct->product?->unit?->short_name }}
                             </td>
-
+<td class="px-4 py-3">
+    {{ $purchase->supplier?->name ?? '—' }}
+</td>
                             <td class="px-4 py-3">
                                 {{ $purchase->total_quantity }}
                             </td>

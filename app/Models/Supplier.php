@@ -9,8 +9,11 @@ class Supplier extends Model
     protected $fillable = [
         'business_id',
         'name',
+        'company',
         'phone',
+        'email',
         'address',
+        'note',
         'status',
     ];
 

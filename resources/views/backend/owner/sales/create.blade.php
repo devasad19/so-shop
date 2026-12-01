@@ -244,17 +244,48 @@
                     </div>
 
                     {{-- Customer --}}
-                    <div class="space-y-3 mt-4">
+{{-- Customer --}}
+<div class="space-y-3 mt-4">
 
-                        <input type="text"
-                               name="customer_name"
-                               placeholder="ক্রেতার নাম (ঐচ্ছিক)"
-                               class="w-full border rounded-xl px-3 py-2">
+    <label class="block text-sm font-semibold text-gray-700">
+        কাস্টমার নির্বাচন
+    </label>
 
-                        <input type="text"
-                               name="customer_phone"
-                               placeholder="মোবাইল নম্বর (ঐচ্ছিক)"
-                               class="w-full border rounded-xl px-3 py-2">
+    <select name="customer_id"
+            id="customerSelect"
+            onchange="fillCustomerInfo(this)"
+            class="w-full border rounded-xl px-3 py-3">
+
+        <option value="">সাধারণ ক্রেতা / Walk-in</option>
+
+        @foreach($customers as $customer)
+            <option value="{{ $customer->id }}"
+                    data-name="{{ $customer->name }}"
+                    data-phone="{{ $customer->phone }}">
+                {{ $customer->name }}
+                {{ $customer->phone ? ' - '.$customer->phone : '' }}
+            </option>
+        @endforeach
+
+    </select>
+
+    <input type="text"
+           name="customer_name"
+           id="customerName"
+           placeholder="ক্রেতার নাম (ঐচ্ছিক)"
+           class="w-full border rounded-xl px-3 py-2">
+
+    <input type="text"
+           name="customer_phone"
+           id="customerPhone"
+           placeholder="মোবাইল নম্বর (ঐচ্ছিক)"
+           class="w-full border rounded-xl px-3 py-2">
+
+ 
+
+
+
+
 
                         <select name="payment_method"
                                 x-model="paymentMethod"
@@ -564,6 +595,19 @@ function salesPOS(products) {
         }
     };
 }
+
+ 
+function fillCustomerInfo(select) {
+    const option = select.options[select.selectedIndex];
+
+    document.getElementById('customerName').value =
+        option.dataset.name || '';
+
+    document.getElementById('customerPhone').value =
+        option.dataset.phone || '';
+}
+ 
+
  
 </script>
 

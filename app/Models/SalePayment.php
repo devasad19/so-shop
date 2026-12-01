@@ -10,6 +10,7 @@ class SalePayment extends Model
         'sale_id',
         'amount',
         'payment_method',
+    'customer_due_collection_id',
         'note',
         'received_by',
     ];
@@ -27,4 +28,14 @@ class SalePayment extends Model
     {
         return $this->belongsTo(User::class, 'received_by');
     }
+
+public function customerDueCollection()
+{
+    return $this->belongsTo(
+        \App\Models\CustomerDueCollection::class,
+        'customer_due_collection_id'
+    );
+}
+
+
 }

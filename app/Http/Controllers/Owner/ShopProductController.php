@@ -221,12 +221,12 @@ public function index(Request $request)
     {
         abort_unless($shopProduct->business_id === $this->businessId(), 403);
 
-        $shopProduct->load([
-            'product.category',
-            'product.unit',
-            'purchases',
-            'stockMovements.creator',
-        ]);
+    $shopProduct->load([
+        'product.category',
+        'product.unit',
+        'purchases.supplier',
+        'stockMovements.creator',
+    ]);
 
         return view('backend.owner.shop_products.show', compact(
             'shopProduct'

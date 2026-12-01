@@ -37,6 +37,10 @@ Schema::create('shop_purchases', function (Blueprint $table) {
         ->nullable()
         ->constrained('users')
         ->nullOnDelete();
+    $table->foreignId('supplier_id')
+            ->nullable()
+            ->constrained('suppliers')
+            ->nullOnDelete();
 
     $table->timestamps();
 

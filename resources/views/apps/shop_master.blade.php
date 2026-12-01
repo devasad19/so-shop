@@ -184,24 +184,35 @@
 </a>
 
             {{-- Customers --}}
-            <a href="#"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 transition cursor-pointer opacity-70 mb-1">
-
+           
+            <a href="{{ route('owner.customers.index') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl mb-1 transition cursor-pointer
+               {{ request()->routeIs('owner.units.*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
                 <span>👥</span>
                 <span>কাস্টমার</span>
-                <span class="ml-auto text-[10px] text-gray-400">Soon</span>
+
+            </a>
+           
+            <a href="{{ route('owner.customer-due.index') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl mb-1 transition cursor-pointer
+               {{ request()->routeIs('owner.units.*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
+                <span>👥</span>
+                <span>কাস্টমার বাকি</span>
 
             </a>
 
             {{-- Suppliers --}}
-            <a href="#"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 transition cursor-pointer opacity-70 mb-1">
+            <a href="{{ route('admin.suppliers.index') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl mb-1 transition cursor-pointer
+               {{ request()->routeIs('owner.units.*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50' }}">
 
                 <span>🏭</span>
                 <span>সরবরাহকারী</span>
-                <span class="ml-auto text-[10px] text-gray-400">Soon</span>
 
             </a>
+
+ 
+
 
             {{-- Returns --}}
             <a href="#"

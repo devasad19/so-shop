@@ -25,6 +25,10 @@ return new class extends Migration {
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
+            $table->foreignId('customer_due_collection_id')
+                ->nullable()
+                ->constrained('customer_due_collections')
+                ->nullOnDelete();
 
             $table->timestamps();
         });

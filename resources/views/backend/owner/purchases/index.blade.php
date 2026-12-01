@@ -10,7 +10,7 @@
             <p class="text-sm text-gray-500">Purchase History</p>
         </div>
 
-        <a href="{{ route('owner.purchases.create') }}"
+        <a href="{{ route('owner.shop-products.index') }}"
            class="bg-emerald-600 text-white px-4 py-3 rounded-xl font-semibold">
             + নতুন ক্রয়
         </a>

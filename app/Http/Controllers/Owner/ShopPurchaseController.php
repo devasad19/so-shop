@@ -9,6 +9,7 @@ use App\Models\ShopPurchase;
 use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Supplier;
 
@@ -30,6 +31,7 @@ public function create(Request $request, ShopProduct $shopProduct)
 {
     $businessId = $this->businessId();
 
+     
     // Shop ownership check
     abort_unless(
         $shopProduct->business_id == $businessId,
@@ -73,14 +75,19 @@ public function store(Request $request, ShopProduct $shopProduct)
         'purchase_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
         'selling_price'  => ['required', 'numeric', 'min:0', 'decimal:0,2'],
 
-        'supplier_id' => [
-            'nullable',
-            'integer',
-            'exists:suppliers,id',
-        ],
+'supplier_id' => [
+    'nullable',
+    'integer',
+    Rule::exists('suppliers', 'id')
+        ->where('business_id', $businessId)
+        ->where('status', true),
+],
 
         'note' => ['nullable', 'string', 'max:500'],
     ]);
+
+ 
+
 
     DB::transaction(function () use (
         $validated,
@@ -141,7 +148,7 @@ public function store(Request $request, ShopProduct $shopProduct)
         $purchase = ShopPurchase::create([
             'business_id'     => $businessId,
             'shop_product_id' => $shopProduct->id,
-
+'supplier_id' => $validated['supplier_id'] ?? null,
             'pack_quantity'   => $packQuantity,
             'pack_size'       => $packSize,
             'total_quantity'  => $totalQuantity,
@@ -181,12 +188,19 @@ public function store(Request $request, ShopProduct $shopProduct)
             'note'             => $validated['note'] ?? 'Purchase',
             'created_by'       => auth()->id(),
         ]);
+
+
+ 
+
+
+
     });
 
     return redirect()
         ->route('owner.shop-products.index')
         ->with('success', 'পণ্য ক্রয় ও স্টক আপডেট সফল হয়েছে।');
 }
+
 public function index(Request $request)
 {
     $businessId = $this->businessId();

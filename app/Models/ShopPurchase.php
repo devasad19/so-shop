@@ -9,6 +9,7 @@ class ShopPurchase extends Model
     protected $fillable = [
         'business_id',
         'shop_product_id',
+        'supplier_id',
         'pack_name',
         'pack_size',
         'pack_quantity',
@@ -34,4 +35,18 @@ class ShopPurchase extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+        public function supplier()
+{
+    return $this->belongsTo(Supplier::class);
+}
+
+
+
+
+
+
+
+
+
 }

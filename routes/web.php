@@ -10,6 +10,9 @@ use App\Http\Controllers\Owner\StockMovementController;
 use App\Http\Controllers\Owner\ShopProductController;
 use App\Http\Controllers\Owner\ShopPurchaseController;
 use App\Http\Controllers\Owner\SaleController;
+use App\Http\Controllers\Backend\SupplierController;
+use App\Http\Controllers\Owner\CustomerController;
+use App\Http\Controllers\Owner\CustomerDueController;
 
 
 
@@ -131,6 +134,17 @@ Route::post('/shop-products/{shopProduct}/purchase', [ShopPurchaseController::cl
 });
 
 
+
+Route::middleware(['auth'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::resource('suppliers', SupplierController::class)
+            ->except(['show']);
+
+    });
+
 Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
 
     Route::prefix('sales')->name('sales.')->controller(SaleController::class)->group(function () {
@@ -157,6 +171,48 @@ Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
 
                 Route::get('/{purchase}', 'show')->name('show');
             });
+
+Route::prefix('customers')
+    ->name('customers.')
+    ->controller(CustomerController::class)
+    ->group(function () {
+
+        Route::get('/', 'index')->name('index');
+
+        Route::get('/create', 'create')->name('create');
+
+        Route::post('/', 'store')->name('store');
+
+        Route::get('/{customer}/edit', 'edit')->name('edit');
+
+        Route::put('/{customer}', 'update')->name('update');
+
+        Route::patch('/{customer}/status', 'toggleStatus')->name('status');
+
+        Route::delete('/{customer}', 'destroy')->name('destroy');
+    });
+
+
+
+Route::prefix('customer-due')
+    ->name('customer-due.')
+    ->controller(\App\Http\Controllers\Owner\CustomerDueController::class)
+    ->group(function () {
+
+        Route::get('/', 'index')->name('index');
+
+        Route::get('/{customer}/collect', 'create')
+            ->name('create');
+
+        Route::post('/{customer}/collect', 'store')
+            ->name('store');
+
+        Route::get('/receipt/{collection}', 'receipt')
+            ->name('receipt');
+    });
+
+
+
 
 
 

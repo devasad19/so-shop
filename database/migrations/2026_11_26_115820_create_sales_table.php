@@ -33,6 +33,11 @@ return new class extends Migration {
 
             $table->text('note')->nullable();
 
+            $table->foreignId('customer_id')
+                ->nullable()
+                ->constrained('customers')
+                ->nullOnDelete();
+
             $table->foreignId('sold_by')
                 ->nullable()
                 ->constrained('users')

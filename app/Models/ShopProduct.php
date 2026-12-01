@@ -45,4 +45,8 @@ class ShopProduct extends Model
     {
         return $this->hasMany(ShopPurchase::class);
     }
+
+
+
+
 }

@@ -9,6 +9,8 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\ShopProduct;
 use App\Models\StockMovement;
+use Illuminate\Validation\Rule;
+use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,13 +49,8 @@ public function create()
             return [
                 'id' => $shopProduct->id,
 
-                // বাংলা নাম
                 'name_bn' => $product?->name_bn ?? $product?->name ?? 'পণ্য',
-
-                // Banglish নাম
                 'name_bnlish' => $product?->name_bnlish ?? '',
-
-                // English নাম
                 'name_en' => $product?->name_en ?? '',
 
                 'stock' => (float) $shopProduct->current_stock,
@@ -66,7 +63,15 @@ public function create()
         })
         ->values();
 
-    return view('backend.owner.sales.create', compact('products'));
+    $customers = Customer::where('business_id', $businessId)
+        ->where('status', true)
+        ->orderBy('name')
+        ->get(['id', 'name', 'phone']);
+
+    return view('backend.owner.sales.create', compact(
+        'products',
+        'customers'
+    ));
 }
 
     /**
@@ -76,25 +81,33 @@ public function create()
     {
         $businessId = $this->businessId();
 
-        $validated = $request->validate([
-            'customer_name' => ['nullable', 'string', 'max:255'],
-            'customer_phone' => ['nullable', 'string', 'max:30'],
+$validated = $request->validate([
+    'customer_id' => [
+        'nullable',
+        'integer',
+        Rule::exists('customers', 'id')
+            ->where('business_id', $businessId)
+            ->where('status', true),
+    ],
 
-            'discount' => ['nullable', 'numeric', 'min:0'],
-            'paid_amount' => ['required', 'numeric', 'min:0'],
+    'customer_name' => ['nullable', 'string', 'max:255'],
+    'customer_phone' => ['nullable', 'string', 'max:30'],
 
-            'payment_method' => [
-                'required',
-                'in:cash,bkash,nagad,bank,other,due',
-            ],
+    'discount' => ['nullable', 'numeric', 'min:0'],
+    'paid_amount' => ['required', 'numeric', 'min:0'],
 
-            'note' => ['nullable', 'string', 'max:1000'],
+    'payment_method' => [
+        'required',
+        'in:cash,bkash,nagad,bank,other,due',
+    ],
 
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.shop_product_id' => ['required', 'integer'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
-            'items.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-        ]);
+    'note' => ['nullable', 'string', 'max:1000'],
+
+    'items' => ['required', 'array', 'min:1'],
+    'items.*.shop_product_id' => ['required', 'integer'],
+    'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
+    'items.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+]);
 
         $sale = DB::transaction(function () use (
             $validated,
@@ -160,27 +173,28 @@ public function create()
 
             $invoiceNumber = 'INV-' . date('ymd') . '-'
                 . strtoupper(substr(uniqid(), -6));
+$sale = Sale::create([
+    'business_id' => $businessId,
+    'customer_id' => $validated['customer_id'] ?? null,
 
-            $sale = Sale::create([
-                'business_id' => $businessId,
-                'invoice_number' => $invoiceNumber,
+    'invoice_number' => $invoiceNumber,
 
-                'customer_name' => $validated['customer_name'] ?? null,
-                'customer_phone' => $validated['customer_phone'] ?? null,
+    'customer_name' => $validated['customer_name'] ?? null,
+    'customer_phone' => $validated['customer_phone'] ?? null,
 
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'total' => $total,
+    'subtotal' => $subtotal,
+    'discount' => $discount,
+    'total' => $total,
 
-                'paid_amount' => $paidAmount,
-                'due_amount' => $dueAmount,
+    'paid_amount' => $paidAmount,
+    'due_amount' => $dueAmount,
 
-                'payment_method' => $validated['payment_method'],
-                'status' => 'completed',
+    'payment_method' => $validated['payment_method'],
+    'status' => 'completed',
 
-                'note' => $validated['note'] ?? null,
-                'sold_by' => auth()->id(),
-            ]);
+    'note' => $validated['note'] ?? null,
+    'sold_by' => auth()->id(),
+]);
 
             foreach ($itemsData as $data) {
                 $shopProduct = $data['shopProduct'];
