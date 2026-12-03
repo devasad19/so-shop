@@ -15,17 +15,133 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        body {
-            font-family: 'Hind Siliguri', 'Inter', sans-serif;
-        }
+:root {
+    --theme-color: {{ $themeColorHex }};
+}
 
-        [x-cloak] {
-            display: none !important;
-        }
+[x-cloak] {
+    display: none !important;
+}
 
-        html {
-            scroll-behavior: smooth;
-        }
+/* Theme color */
+.theme-bg {
+    background-color: var(--theme-color) !important;
+}
+
+.theme-text {
+    color: var(--theme-color) !important;
+}
+
+.theme-border {
+    border-color: var(--theme-color) !important;
+}
+
+/* Existing Tailwind accent colors */
+.bg-emerald-600,
+.bg-blue-600 {
+    background-color: var(--theme-color) !important;
+}
+
+.text-emerald-600,
+.text-emerald-700,
+.text-blue-600,
+.text-blue-700 {
+    color: var(--theme-color) !important;
+}
+
+.border-emerald-600,
+.border-blue-600 {
+    border-color: var(--theme-color) !important;
+}
+
+/* Dark mode */
+html.dark body {
+    background-color: #111827 !important;
+    color: #e5e7eb !important;
+}
+
+html.dark header,
+html.dark aside,
+html.dark footer,
+html.dark .bg-white {
+    background-color: #1f2937 !important;
+    color: #e5e7eb !important;
+}
+
+html.dark .bg-gray-50,
+html.dark .bg-gray-100 {
+    background-color: #111827 !important;
+}
+
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300 {
+    border-color: #374151 !important;
+}
+
+html.dark .text-gray-800,
+html.dark .text-gray-700,
+html.dark .text-gray-600 {
+    color: #e5e7eb !important;
+}
+
+html.dark .text-gray-500,
+html.dark .text-gray-400 {
+    color: #9ca3af !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+    background-color: #374151 !important;
+    color: #f9fafb !important;
+    border-color: #4b5563 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #9ca3af !important;
+}
+
+/* Sidebar collapsed - Desktop */
+@media (min-width: 1024px) {
+
+    .sidebar-collapsed aside {
+        width: 5rem !important;
+    }
+
+    .sidebar-collapsed .main-area {
+        margin-left: 5rem !important;
+    }
+
+    .sidebar-collapsed aside > div:first-child a > div:last-child {
+        display: none;
+    }
+
+    .sidebar-collapsed aside > div.flex-1 > p {
+        display: none;
+    }
+
+    .sidebar-collapsed aside > div.flex-1 > a > span:last-child {
+        display: none;
+    }
+
+    .sidebar-collapsed aside > div.flex-1 > a {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .sidebar-collapsed aside .ml-4,
+    .sidebar-collapsed aside .ml-8 {
+        display: none !important;
+    }
+
+    .sidebar-collapsed aside > div:last-child {
+        display: none;
+    }
+}
+
     </style>
 
     @stack('styles')
@@ -33,8 +149,14 @@
 
 <body class="min-h-screen bg-gray-50 text-gray-800 antialiased">
 
-<div x-data="{ sidebarOpen: false, profileOpen: false }"
-     class="min-h-screen">
+<div
+    x-data="{
+        sidebarOpen: false,
+        profileOpen: false,
+        sidebarCollapsed: @js(($shopSettings['sidebar_style'] ?? 'expanded') === 'collapsed')
+    }"
+    :class="sidebarCollapsed ? 'sidebar-collapsed' : ''"
+    class="min-h-screen">
 
     {{-- Mobile Sidebar Overlay --}}
     <div x-show="sidebarOpen"
@@ -45,9 +167,9 @@
     </div>
 
     {{-- Sidebar --}}
-    <aside
-        class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-300 lg:translate-x-0"
-        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+<aside
+    class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-gray-200 flex flex-col transform transition-all duration-300 lg:translate-x-0"
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
 
         {{-- Logo --}}
         <div class="h-20 flex items-center justify-between px-6 border-b border-gray-100">
@@ -201,6 +323,8 @@
 
             </a>
 
+
+            
             {{-- Suppliers --}}
             <a href="{{ route('admin.suppliers.index') }}"
                class="flex items-center gap-3 px-4 py-3 rounded-xl mb-1 transition cursor-pointer
@@ -211,7 +335,91 @@
 
             </a>
 
+
+            
+{{-- Supplier Payment --}}
+<div x-data="{ open: request()->routeIs('owner.supplier-payments.*') }">
+
+    <button
+        @click="open = !open"
+        class="w-full flex items-center justify-between px-4 py-3 rounded-lg
+        hover:bg-gray-100 text-gray-700">
+
+        <span class="flex items-center gap-3">
+            <i class="fas fa-money-bill-wave"></i>
+            <span>Supplier Payment</span>
+        </span>
+
+        <i class="fas fa-chevron-down text-xs transition-transform"
+           :class="open ? 'rotate-180' : ''"></i>
+    </button>
+
+    <div x-show="open" x-collapse class="pl-10 mt-1 space-y-1">
+
+{{-- Supplier Due List --}}
+<a href="{{ route('owner.supplier-payments.index') }}"
+   class="block px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
+    Supplier Due List
+</a>
+
+{{-- Supplier Ledger --}}
+<a href="{{ route('owner.supplier-payments.ledger-index') }}"
+   class="block px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
+    Supplier Ledger
+</a>
+
+{{-- Payment History --}}
+<a href="{{ route('owner.supplier-payments.history') }}"
+   class="block px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
+    Payment History
+</a>
+    </div>
+</div>
  
+
+{{-- Expense Menu --}}
+<div x-data="{ expenseOpen: {{ request()->routeIs('owner.expenses.*') ? 'true' : 'false' }} }">
+
+    <button
+        type="button"
+        @click="expenseOpen = !expenseOpen"
+        class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-100"
+    >
+        <span class="flex items-center gap-2">
+            <i class="fas fa-money-bill-wave"></i>
+           <h4> 📒 Expense</h4>
+        </span>
+
+        <i class="fas fa-chevron-down text-xs"></i>
+    </button>
+
+    <div x-show="expenseOpen" x-cloak class="ml-4 mt-1 space-y-1">
+
+        {{-- Expense List --}}
+        <a href="{{ route('owner.expenses.index') }}"
+           class="block px-3 py-2 rounded-lg text-sm
+           {{ request()->routeIs('owner.expenses.index') || request()->routeIs('owner.expenses.show') || request()->routeIs('owner.expenses.edit') || request()->routeIs('owner.expenses.create') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-100' }}">
+            Expense List
+        </a>
+
+        {{-- Add Expense --}}
+        <a href="{{ route('owner.expenses.create') }}"
+           class="block px-3 py-2 rounded-lg text-sm
+           {{ request()->routeIs('owner.expenses.create') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-100' }}">
+            Add Expense
+        </a>
+
+        {{-- Expense Categories --}}
+        <a href="{{ route('owner.expenses.categories.index') }}"
+           class="block px-3 py-2 rounded-lg text-sm
+           {{ request()->routeIs('owner.expenses.categories.*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-100' }}">
+            Expense Categories
+        </a>
+
+    </div>
+</div>
+
+
 
 
             {{-- Returns --}}
@@ -230,7 +438,51 @@
                 হিসাব
             </p>
 
-            @php
+ <div x-data="{ incomeExpenseOpen: {{ request()->routeIs('owner.income-expense.*', 'owner.other-incomes.*', 'owner.expenses.*') ? 'true' : 'false' }} }">
+
+    <button type="button"
+            @click="incomeExpenseOpen = !incomeExpenseOpen"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-100">
+
+        <span class="flex items-center gap-3">
+            <i class="fas fa-chart-line w-5"></i>
+            <span>💰 আয়-ব্যয়</span>
+        </span>
+
+        <i class="fas fa-chevron-down text-xs"
+           :class="{ 'rotate-180': incomeExpenseOpen }"></i>
+    </button>
+
+    <div x-show="incomeExpenseOpen" x-cloak x-transition
+         class="ml-8 mt-1 space-y-1">
+
+        <a href="{{ route('owner.income-expense.index') }}"
+           class="block px-3 py-2 rounded-lg text-sm {{ request()->routeIs('owner.income-expense.index') ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100' }}">
+            📊 আয়-ব্যয়ের সারসংক্ষেপ
+        </a>
+
+        <a href="{{ route('owner.income-expense.income') }}"
+           class="block px-3 py-2 rounded-lg text-sm {{ request()->routeIs('owner.income-expense.income') || request()->routeIs('owner.other-incomes.*') ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100' }}">
+            📈 আয়ের হিসাব
+        </a>
+
+        <a href="{{ route('owner.income-expense.expense') }}"
+           class="block px-3 py-2 rounded-lg text-sm {{ request()->routeIs('owner.income-expense.expense') || request()->routeIs('owner.expenses.*') ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100' }}">
+            📉 ব্যয়ের হিসাব
+        </a>
+
+        <a href="{{ route('owner.income-expense.report') }}"
+           class="block px-3 py-2 rounded-lg text-sm {{ request()->routeIs('owner.income-expense.report') ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100' }}">
+            📅 মাসিক ও বার্ষিক রিপোর্ট
+        </a>
+
+    </div>
+</div>
+
+
+
+
+            <!-- @php
                 $accountItems = [
                     ['icon' => '💰', 'name' => 'আয় ও ব্যয়'],
                     ['icon' => '📒', 'name' => 'হিসাবের খাতা'],
@@ -250,7 +502,7 @@
 
                 </a>
 
-            @endforeach
+            @endforeach -->
 
 
             {{-- Settings --}}
@@ -258,14 +510,18 @@
                 অন্যান্য
             </p>
 
-            <a href="#"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 transition cursor-pointer opacity-70">
+      
 
-                <span>⚙️</span>
-                <span>সেটিংস</span>
-                <span class="ml-auto text-[10px] text-gray-400">Soon</span>
+
+            <a href="{{ route('owner.settings.index') }}"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg
+            {{ request()->routeIs('owner.settings.*') ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+
+                
+                <span>⚙️ Settings</span>
 
             </a>
+
 
         </div>
 
@@ -291,8 +547,7 @@
 
 
     {{-- Main Area --}}
-    <div class="min-h-screen lg:ml-72 flex flex-col">
-
+<div class="main-area min-h-screen lg:ml-72 flex flex-col">
 
         {{-- Header --}}
         <header class="sticky top-0 z-30 bg-white border-b border-gray-200">
@@ -462,6 +717,35 @@
     </div>
 
 </div>
+
+
+<script>
+    (function () {
+        const mode = @json($shopSettings['theme_mode'] ?? 'light');
+
+        function applyTheme() {
+            let isDark = false;
+
+            if (mode === 'dark') {
+                isDark = true;
+            } else if (mode === 'system') {
+                isDark = window.matchMedia(
+                    '(prefers-color-scheme: dark)'
+                ).matches;
+            }
+
+            document.documentElement.classList.toggle('dark', isDark);
+        }
+
+        applyTheme();
+
+        if (mode === 'system') {
+            window.matchMedia(
+                '(prefers-color-scheme: dark)'
+            ).addEventListener('change', applyTheme);
+        }
+    })();
+</script>
 
 @yield('scripts')
 

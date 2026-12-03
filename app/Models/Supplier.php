@@ -25,4 +25,25 @@ class Supplier extends Model
     {
         return $this->belongsTo(Business::class);
     }
+
+public function purchases()
+{
+    return $this->hasMany(ShopPurchase::class);
+}
+
+public function payments()
+{
+    return $this->hasMany(SupplierPayment::class);
+}
+ 
+
+ 
+
+
+
+
+
+
+
+
 }

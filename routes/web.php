@@ -13,7 +13,12 @@ use App\Http\Controllers\Owner\SaleController;
 use App\Http\Controllers\Backend\SupplierController;
 use App\Http\Controllers\Owner\CustomerController;
 use App\Http\Controllers\Owner\CustomerDueController;
-
+use App\Http\Controllers\Owner\SupplierPaymentController;
+use App\Http\Controllers\Owner\ExpenseCategoryController;
+use App\Http\Controllers\Owner\ExpenseController;
+use App\Http\Controllers\Owner\OtherIncomeController;
+use App\Http\Controllers\Owner\IncomeExpenseController;
+use App\Http\Controllers\Owner\SettingsController;
 
 
 
@@ -145,17 +150,48 @@ Route::middleware(['auth'])
 
     });
 
-Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
+    Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
 
-    Route::prefix('sales')->name('sales.')->controller(SaleController::class)->group(function () {
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
+        Route::prefix('sales')->name('sales.')->controller(SaleController::class)->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/{sale}/invoice', 'invoice')->name('invoice');
+            Route::get('/{sale}', 'show')->name('show');
+        });
+
+
+Route::prefix('income-expense')
+    ->name('income-expense.')
+    ->controller(IncomeExpenseController::class)
+    ->group(function () {
 
         Route::get('/', 'index')->name('index');
 
-        Route::get('/{sale}/invoice', 'invoice')->name('invoice');
-        Route::get('/{sale}', 'show')->name('show');
+        Route::get('/income', 'income')->name('income');
+
+        Route::get('/expense', 'expense')->name('expense');
+
+        Route::get('/report', 'report')->name('report');
     });
+
+    Route::prefix('other-incomes')
+        ->name('other-incomes.')
+        ->controller(OtherIncomeController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{otherIncome}/edit', 'edit')->name('edit');
+            Route::put('/{otherIncome}', 'update')->name('update');
+            Route::get('/{otherIncome}', 'show')->name('show');
+            Route::delete('/{otherIncome}', 'destroy')->name('destroy');
+        });
+
 
 
         Route::prefix('purchases')
@@ -172,47 +208,122 @@ Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
                 Route::get('/{purchase}', 'show')->name('show');
             });
 
-Route::prefix('customers')
-    ->name('customers.')
-    ->controller(CustomerController::class)
-    ->group(function () {
+        Route::prefix('customers')
+            ->name('customers.')
+            ->controller(CustomerController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')->name('index');
+
+                Route::get('/create', 'create')->name('create');
+
+                Route::post('/', 'store')->name('store');
+
+                Route::get('/{customer}/edit', 'edit')->name('edit');
+
+                Route::put('/{customer}', 'update')->name('update');
+
+                Route::patch('/{customer}/status', 'toggleStatus')->name('status');
+
+                Route::delete('/{customer}', 'destroy')->name('destroy');
+            });
+
+
+
+    Route::prefix('customer-due')
+        ->name('customer-due.')
+        ->controller(\App\Http\Controllers\Owner\CustomerDueController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/{customer}/collect', 'create')
+                ->name('create');
+
+            Route::post('/{customer}/collect', 'store')
+                ->name('store');
+
+            Route::get('/receipt/{collection}', 'receipt')
+                ->name('receipt');
+        });
+
+
+    Route::prefix('supplier-payments')
+        ->name('supplier-payments.')
+        ->controller(SupplierPaymentController::class)
+        ->group(function () {
+
+            // Supplier Due List
+            Route::get('/', 'index')->name('index');
+            Route::get('/ledger', 'ledgerIndex')->name('ledger-index');
+            Route::get('/ledger/{supplier}', 'ledger')->name('ledger');
+            // Supplier Payment
+            Route::get('/{supplier}/create', 'create')->name('create');
+            Route::post('/{supplier}', 'store')->name('store');
+
+            // Payment History
+            Route::get('/history', 'history')->name('history');
+
+            // Supplier Ledger 
+
+            // Payment Receipt
+            Route::get('/{payment}/receipt', 'receipt')->name('receipt');
+        });
+
+
+
+Route::prefix('expenses')->name('expenses.')->group(function () {
+
+    // Expense Categories
+    Route::prefix('categories')
+        ->name('categories.')
+        ->controller(ExpenseCategoryController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{category}/edit', 'edit')->name('edit');
+            Route::put('/{category}', 'update')->name('update');
+            Route::delete('/{category}', 'destroy')->name('destroy');
+        });
+
+    // Expenses
+    Route::controller(ExpenseController::class)->group(function () {
 
         Route::get('/', 'index')->name('index');
 
         Route::get('/create', 'create')->name('create');
-
         Route::post('/', 'store')->name('store');
+ 
 
-        Route::get('/{customer}/edit', 'edit')->name('edit');
+        Route::get('/{expense}/edit', 'edit')->name('edit');
+        Route::put('/{expense}', 'update')->name('update');
 
-        Route::put('/{customer}', 'update')->name('update');
-
-        Route::patch('/{customer}/status', 'toggleStatus')->name('status');
-
-        Route::delete('/{customer}', 'destroy')->name('destroy');
+        Route::get('/{expense}', 'show')->name('show');
+        Route::delete('/{expense}', 'destroy')->name('destroy');
     });
 
 
 
-Route::prefix('customer-due')
-    ->name('customer-due.')
-    ->controller(\App\Http\Controllers\Owner\CustomerDueController::class)
-    ->group(function () {
 
-        Route::get('/', 'index')->name('index');
 
-        Route::get('/{customer}/collect', 'create')
-            ->name('create');
-
-        Route::post('/{customer}/collect', 'store')
-            ->name('store');
-
-        Route::get('/receipt/{collection}', 'receipt')
-            ->name('receipt');
-    });
+  
 
 
 
+
+});
+
+        Route::prefix('settings')
+            ->name('settings.')
+            ->controller(SettingsController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')->name('index');
+                Route::put('/', 'update')->name('update');
+
+            });
 
 
 

@@ -17,6 +17,9 @@ class ShopPurchase extends Model
         'total_quantity',
         'unit_cost',
         'total_amount',
+        'paid_amount',
+        'due_amount',
+        'payment_status',
         'note',
         'created_by',
     ];
@@ -36,16 +39,16 @@ class ShopPurchase extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-        public function supplier()
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+ 
+public function paymentAllocations()
 {
-    return $this->belongsTo(Supplier::class);
+    return $this->hasMany(SupplierPaymentAllocation::class);
 }
-
-
-
-
-
-
 
 
 

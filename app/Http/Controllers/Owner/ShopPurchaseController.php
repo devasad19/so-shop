@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
+use App\Models\SupplierPaymentAllocation;
+use Illuminate\Support\Str;
 
 class ShopPurchaseController extends Controller
 {
@@ -58,7 +61,8 @@ public function create(Request $request, ShopProduct $shopProduct)
      */
 /**
  * Store Purchase
- */
+ */ 
+
 public function store(Request $request, ShopProduct $shopProduct)
 {
     $businessId = $this->businessId();
@@ -69,28 +73,49 @@ public function store(Request $request, ShopProduct $shopProduct)
     );
 
     $validated = $request->validate([
-        'pack_size'     => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
-        'pack_quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
+        'pack_size' => [
+            'required', 'numeric', 'gt:0', 'decimal:0,3',
+        ],
 
-        'purchase_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-        'selling_price'  => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+        'pack_quantity' => [
+            'required', 'numeric', 'gt:0', 'decimal:0,3',
+        ],
 
-'supplier_id' => [
+        'purchase_price' => [
+            'required', 'numeric', 'min:0', 'decimal:0,2',
+        ],
+
+        'selling_price' => [
+            'required', 'numeric', 'min:0', 'decimal:0,2',
+        ],
+'payment_method' => [
     'nullable',
-    'integer',
-    Rule::exists('suppliers', 'id')
-        ->where('business_id', $businessId)
-        ->where('status', true),
+    Rule::in(['cash', 'bkash', 'nagad', 'bank', 'other']),
 ],
+        'supplier_id' => [
+            'nullable',
+            'integer',
+            Rule::exists('suppliers', 'id')
+                ->where('business_id', $businessId)
+                ->where('status', true),
+        ],
 
-        'note' => ['nullable', 'string', 'max:500'],
+        'paid_in_full' => [
+            'nullable', 'boolean',
+        ],
+
+        'paid_amount' => [
+            'nullable', 'numeric', 'min:0', 'decimal:0,2',
+        ],
+
+        'note' => [
+            'nullable', 'string', 'max:500',
+        ],
     ]);
-
- 
-
 
     DB::transaction(function () use (
         $validated,
+        $request,
         $shopProduct,
         $businessId
     ) {
@@ -109,13 +134,9 @@ public function store(Request $request, ShopProduct $shopProduct)
         $packQuantity = (float) $validated['pack_quantity'];
         $packSize = (float) $validated['pack_size'];
 
-        // Purchase price per base unit
         $purchasePrice = (float) $validated['purchase_price'];
-
-        // Selling price per base unit
         $sellingPrice = (float) $validated['selling_price'];
 
-        // Total quantity in product's original unit
         $totalQuantity = round($packQuantity * $packSize, 3);
 
         if ($totalQuantity <= 0) {
@@ -124,16 +145,47 @@ public function store(Request $request, ShopProduct $shopProduct)
             ]);
         }
 
-        // Total purchase amount
         $totalAmount = round($totalQuantity * $purchasePrice, 2);
 
-        // Total price per pack
-        $pricePerPack = round($packSize * $purchasePrice, 2);
+        // Payment calculation
+        $paidInFull = $request->boolean('paid_in_full');
 
-        // Purchase cost per original unit
+        $paidAmount = $paidInFull
+            ? $totalAmount
+            : round((float) ($validated['paid_amount'] ?? 0), 2);
+
+        if ($paidAmount > $totalAmount) {
+            throw ValidationException::withMessages([
+                'paid_amount' => 'পরিশোধের পরিমাণ মোট ক্রয়মূল্যের বেশি হতে পারবে না।',
+            ]);
+        }
+
+        $dueAmount = round($totalAmount - $paidAmount, 2);
+
+        if (
+    $paidAmount > 0 &&
+    !empty($validated['supplier_id']) &&
+    empty($validated['payment_method'])
+) {
+    throw ValidationException::withMessages([
+        'payment_method' => 'পরিশোধের মাধ্যম নির্বাচন করুন।',
+    ]);
+}
+
+        // বাকি থাকলে Supplier নির্বাচন বাধ্যতামূলক
+        if ($dueAmount > 0 && empty($validated['supplier_id'])) {
+            throw ValidationException::withMessages([
+                'supplier_id' => 'বাকি Purchase-এর জন্য Supplier নির্বাচন করুন।',
+            ]);
+        }
+
+        $paymentStatus = $dueAmount <= 0
+            ? 'paid'
+            : ($paidAmount > 0 ? 'partial' : 'due');
+
+        $pricePerPack = round($packSize * $purchasePrice, 2);
         $unitCost = $purchasePrice;
 
-        // Automatically determine pack name
         $unitName = $shopProduct->product?->unit?->short_name ?? 'unit';
 
         $packName = $packSize == 1
@@ -144,26 +196,60 @@ public function store(Request $request, ShopProduct $shopProduct)
         $before = (float) $shopProduct->current_stock;
         $after = round($before + $totalQuantity, 3);
 
-        // Create purchase record
+        // Create purchase
         $purchase = ShopPurchase::create([
-            'business_id'     => $businessId,
+            'business_id' => $businessId,
             'shop_product_id' => $shopProduct->id,
-'supplier_id' => $validated['supplier_id'] ?? null,
-            'pack_quantity'   => $packQuantity,
-            'pack_size'       => $packSize,
-            'total_quantity'  => $totalQuantity,
+            'supplier_id' => $validated['supplier_id'] ?? null,
 
-            'price_per_pack'  => $pricePerPack,
-            'unit_cost'        => $unitCost,
-            'total_amount'     => $totalAmount,
+            'pack_quantity' => $packQuantity,
+            'pack_size' => $packSize,
+            'total_quantity' => $totalQuantity,
 
-            'pack_name'        => $packName,
-            'note'             => $validated['note'] ?? null,
+            'price_per_pack' => $pricePerPack,
+            'unit_cost' => $unitCost,
+            'total_amount' => $totalAmount,
 
-            'created_by'       => auth()->id(),
+            'paid_amount' => $paidAmount,
+            'due_amount' => $dueAmount,
+            'payment_status' => $paymentStatus,
+
+            'pack_name' => $packName,
+            'note' => $validated['note'] ?? null,
+
+            'created_by' => auth()->id(),
         ]);
 
-        // Update shop product stock & prices
+// Purchase-এর সময় Supplier-কে টাকা দেওয়া হলে
+// Supplier Payment এবং Allocation তৈরি হবে।
+
+if (!empty($validated['supplier_id']) && $paidAmount > 0) {
+
+    $payment = SupplierPayment::create([
+        'business_id' => $businessId,
+        'supplier_id' => $validated['supplier_id'],
+
+        'receipt_number' => 'SP-' . now()->format('YmdHis')
+            . '-' . Str::upper(Str::random(5)),
+
+        'amount' => $paidAmount,
+
+        'payment_method' => $validated['payment_method'],
+
+        'note' => $validated['note'] ?? 'Purchase payment',
+
+        'created_by' => auth()->id(),
+    ]);
+
+    // Payment-টি এই Purchase-এর বিপরীতে সমন্বয়
+    SupplierPaymentAllocation::create([
+        'supplier_payment_id' => $payment->id,
+        'shop_purchase_id' => $purchase->id,
+        'amount' => $paidAmount,
+    ]);
+}
+
+        // Update stock and prices
         $shopProduct->current_stock = $after;
         $shopProduct->purchase_price = $purchasePrice;
         $shopProduct->selling_price = $sellingPrice;
@@ -171,35 +257,31 @@ public function store(Request $request, ShopProduct $shopProduct)
 
         // Stock movement
         StockMovement::create([
-            'business_id'     => $businessId,
+            'business_id' => $businessId,
             'shop_product_id' => $shopProduct->id,
 
-            'type'            => 'purchase',
-            'direction'        => 'in',
-            'quantity'         => $totalQuantity,
+            'type' => 'purchase',
+            'direction' => 'in',
+            'quantity' => $totalQuantity,
 
-            'unit_cost'        => $unitCost,
-            'stock_before'     => $before,
-            'stock_after'      => $after,
+            'unit_cost' => $unitCost,
+            'stock_before' => $before,
+            'stock_after' => $after,
 
-            'reference_type'   => ShopPurchase::class,
-            'reference_id'     => $purchase->id,
+            'reference_type' => ShopPurchase::class,
+            'reference_id' => $purchase->id,
 
-            'note'             => $validated['note'] ?? 'Purchase',
-            'created_by'       => auth()->id(),
+            'note' => $validated['note'] ?? 'Purchase',
+            'created_by' => auth()->id(),
         ]);
-
-
- 
-
-
-
     });
 
     return redirect()
         ->route('owner.shop-products.index')
         ->with('success', 'পণ্য ক্রয় ও স্টক আপডেট সফল হয়েছে।');
 }
+
+
 
 public function index(Request $request)
 {
