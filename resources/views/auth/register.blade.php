@@ -1,5 +1,5 @@
 
-@extends('apps.shop_master')
+@extends('apps.portal_master')
 
 @section('title', 'অ্যাকাউন্ট তৈরি করুন - OS Shop')
 
